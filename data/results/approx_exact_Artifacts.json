@@ -1,0 +1,713 @@
+{
+ "results": [
+  {
+   "source": "human",
+   "k": 0,
+   "dir": 0,
+   "exact": 0
+  },
+  {
+   "source": "human",
+   "k": 0,
+   "dir": 1,
+   "exact": 0
+  },
+  {
+   "source": "human",
+   "k": 1,
+   "dir": 0,
+   "exact": 0
+  },
+  {
+   "source": "human",
+   "k": 1,
+   "dir": 1,
+   "exact": 0
+  },
+  {
+   "source": "human",
+   "k": 2,
+   "dir": 0,
+   "exact": 0
+  },
+  {
+   "source": "human",
+   "k": 2,
+   "dir": 1,
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "spacy",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "probe",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "qwen2.5-3b",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "mistral-7b-v0.1",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 0,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 1,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 0,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 0,
+   "variant": "half",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 1,
+   "variant": "matched",
+   "exact": 0
+  },
+  {
+   "source": "shuffle",
+   "emb": "olmo-2-1124-7b",
+   "k": 2,
+   "dir": 1,
+   "variant": "half",
+   "exact": 0
+  }
+ ],
+ "note": "post hoc, not preregistered"
+}

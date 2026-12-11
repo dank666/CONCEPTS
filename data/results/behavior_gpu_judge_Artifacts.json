@@ -1,0 +1,281 @@
+{
+ "domain": "Artifacts",
+ "human_M1_median": 0.21366321636317298,
+ "models": {},
+ "registered": {
+  "per_model": {
+   "qwen3.6-27b": {
+    "name0": 0.452166858714337,
+    "nameA": 0.7713224414473845,
+    "neu0": 0.639192922378256,
+    "neuA": 0.888441797322694,
+    "task_last0": 0.8067756678798627,
+    "raters_median": 0.32695641444390644,
+    "beh_vs_human": 0.19112164024054074,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": true
+   },
+   "mistral-7b": {
+    "name0": 0.5190853880708458,
+    "nameA": 0.7619410029475339,
+    "neu0": 0.5709663004397316,
+    "neuA": 0.788265629857694,
+    "task_last0": 0.8338997395225631,
+    "raters_median": 0.3705601723543368,
+    "beh_vs_human": 0.16929343371331923,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "qwen2.5-7b": {
+    "name0": 0.3748346038158794,
+    "nameA": 0.5199278087672417,
+    "neu0": 0.563157673796679,
+    "neuA": 0.6807126116458132,
+    "task_last0": 0.8016911744334589,
+    "raters_median": 0.4214374543586746,
+    "beh_vs_human": 0.17159596752293874,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": false,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "olmo-2-7b": {
+    "name0": 0.511931629102143,
+    "nameA": 0.6707315720749182,
+    "neu0": 0.596499084918735,
+    "neuA": 0.7947721666808213,
+    "task_last0": 0.8128606763718671,
+    "raters_median": 0.31815369163174184,
+    "beh_vs_human": 0.1647434524804703,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "gemma-7b": {
+    "name0": 0.5221644584030577,
+    "nameA": 0.6712924861709125,
+    "neu0": 0.5902977690393095,
+    "neuA": 0.7386909780752066,
+    "task_last0": 0.7837904790933152,
+    "raters_median": 0.3882584936153144,
+    "beh_vs_human": 0.1704062141011236,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "qwen2.5-3b": {
+    "name0": 0.43054447347772307,
+    "nameA": 0.5883991450115055,
+    "neu0": 0.5140893539807191,
+    "neuA": 0.7484014401713612,
+    "task_last0": 0.7777639729550698,
+    "raters_median": 0.4137677459004335,
+    "beh_vs_human": 0.17286370090232228,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   }
+  },
+  "verdict": {
+   "H1": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H2": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H3": {
+    "n_models": 5,
+    "pass": true
+   },
+   "H4": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H5": {
+    "n_models": 6,
+    "pass": true
+   },
+   "U": {
+    "n_models": 6,
+    "pass": true
+   }
+  }
+ },
+ "sensitivity_drop_27b_v4": {
+  "per_model": {
+   "qwen3.6-27b": {
+    "name0": 0.41900812075036276,
+    "nameA": 0.8020353449741462,
+    "neu0": 0.6203204958806894,
+    "neuA": 0.9127344445162606,
+    "task_last0": 0.8067756678798627,
+    "raters_median": 0.4257900324389339,
+    "beh_vs_human": 0.1945503952507861,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": false,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": true
+   },
+   "mistral-7b": {
+    "name0": 0.5190853880708458,
+    "nameA": 0.7619410029475339,
+    "neu0": 0.5709663004397316,
+    "neuA": 0.788265629857694,
+    "task_last0": 0.8338997395225631,
+    "raters_median": 0.3705601723543368,
+    "beh_vs_human": 0.16929343371331923,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "qwen2.5-7b": {
+    "name0": 0.3748346038158794,
+    "nameA": 0.5199278087672417,
+    "neu0": 0.563157673796679,
+    "neuA": 0.6807126116458132,
+    "task_last0": 0.8016911744334589,
+    "raters_median": 0.4214374543586746,
+    "beh_vs_human": 0.17159596752293874,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": false,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "olmo-2-7b": {
+    "name0": 0.511931629102143,
+    "nameA": 0.6707315720749182,
+    "neu0": 0.596499084918735,
+    "neuA": 0.7947721666808213,
+    "task_last0": 0.8128606763718671,
+    "raters_median": 0.31815369163174184,
+    "beh_vs_human": 0.1647434524804703,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "gemma-7b": {
+    "name0": 0.5221644584030577,
+    "nameA": 0.6712924861709125,
+    "neu0": 0.5902977690393095,
+    "neuA": 0.7386909780752066,
+    "task_last0": 0.7837904790933152,
+    "raters_median": 0.3882584936153144,
+    "beh_vs_human": 0.1704062141011236,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   },
+   "qwen2.5-3b": {
+    "name0": 0.43054447347772307,
+    "nameA": 0.5883991450115055,
+    "neu0": 0.5140893539807191,
+    "neuA": 0.7484014401713612,
+    "task_last0": 0.7777639729550698,
+    "raters_median": 0.4137677459004335,
+    "beh_vs_human": 0.17286370090232228,
+    "n_extra": 1046,
+    "H1": true,
+    "H2": true,
+    "H3": true,
+    "H4": true,
+    "H5": true,
+    "U": true,
+    "U_range_name0": false,
+    "U_range_neu0": false
+   }
+  },
+  "verdict": {
+   "H1": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H2": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H3": {
+    "n_models": 4,
+    "pass": false
+   },
+   "H4": {
+    "n_models": 6,
+    "pass": true
+   },
+   "H5": {
+    "n_models": 6,
+    "pass": true
+   },
+   "U": {
+    "n_models": 6,
+    "pass": true
+   }
+  }
+ }
+}
