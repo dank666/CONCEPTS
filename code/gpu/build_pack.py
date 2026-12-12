@@ -120,6 +120,11 @@ def items():
         if dup:
             raise SystemExit(f"{d}: extra objects share names with Leuven objects: {dup}")
         out[d] = {"leuven": list(words), "attrs": list(attrs), "extra": list(extra)}
+    import round2
+
+    out["rate_prompts"] = {r: list(p) for r, p in round2.RATE_PROMPTS.items()}
+    for d in ("Animals", "Artifacts"):
+        out[d]["attrs_r1new"] = round2.new_attrs(d)
     return out
 
 
@@ -160,8 +165,11 @@ def main():
     (GPU / "items.json").write_text(json.dumps(it, ensure_ascii=False, indent=1), encoding="utf-8")
     for d in ("Animals", "Artifacts"):
         print(d, "Leuven", len(it[d]["leuven"]), "extra", len(it[d]["extra"]), "attributes", len(it[d]["attrs"]))
-    mf = manifest()
-    (GPU / "manifest.json").write_text(json.dumps(mf, ensure_ascii=False, indent=1), encoding="utf-8")
+    if "--refresh_manifest" in sys.argv or not (GPU / "manifest.json").exists():
+        mf = manifest()
+        (GPU / "manifest.json").write_text(json.dumps(mf, ensure_ascii=False, indent=1), encoding="utf-8")
+    else:
+        print("Keeping the existing manifest.json (add --refresh_manifest to fetch it again from HF)")
     out = ROOT / "data" / "gpu"
     out.mkdir(parents=True, exist_ok=True)
     tgz = out / "truelattice_gpu.tar.gz"

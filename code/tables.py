@@ -460,7 +460,7 @@ for lang, suf in (("En", ""), ("Nl", "_nl")):
     v = [DJ["desc"][f"{d}:{m}{suf}"]["S1"] for d in DOMS for m in SHORT]
     MAC[f"DutchSoneRange{lang}"] = f"{min(v):.2f}--{max(v):.2f}"
 
-# the model's own lattice: phrasings, raters and the self-readout X_self (registered values per model)
+# the model's own lattice: phrasings, raters and the self-readout pi_self (registered values per model)
 BMOD = [
     ("qwen2.5-3b", "Qwen2.5-3B"),
     ("qwen2.5-7b", "Qwen2.5-7B"),
@@ -517,6 +517,122 @@ for d in DOMS:
 for keys, mac in ((("name0", "neu0"), "BehXOutZero"), (("neuA",), "BehXNeuAllBoth")):
     v = [PM[d][m][k] for d in DOMS for m, _ in BMOD for k in keys]
     MAC[mac] = f"{pc(min(v))}--{pc(max(v))}\\%"
+
+# post hoc analyses of the model's own lattice (code/model_lattice_posthoc.py)
+# paired comparison (train on phrasing 1, evaluate on 2-4, also without extra objects) and self-readout on cell F1
+POS = {d: json.loads((RES / f"behavior_posthoc_paired_{d}.json").read_text())["paired"] for d in DOMS}
+for d in DOMS:
+    pr = POS[d]["per_model"]
+    assert set(pr) == {m for m, _ in BMOD}, sorted(pr)
+    for fam, mac in (
+        ("name_mean", "BehXNameVoneZero"),
+        ("neutral_mean", "BehXNeuVoneZero"),
+        ("task_last", "BehXTaskVone"),
+    ):
+        v = arr([pr[m][fam]["v1_0"] for m, _ in BMOD], 6)
+        MAC[f"{mac}{d}"] = f"{pc(min(v))}--{pc(max(v))}\\%"
+    MAC[f"BehHonePaired{d}"] = f"{POS[d]['summary']['H1_paired']}/6"
+    lo, mid, hi, npos, n = POS[d]["summary"]["f1_minus_bm"]
+    assert n == 42, n
+    MAC[f"BehFoneAbove{d}"] = f"{npos} of {n}"
+    MAC[f"BehFoneGap{d}"] = f"{100 * mid:.0f}"
+v = arr([POS[d]["per_model"][m]["neutral_mean"]["v1_0"] for d in DOMS for m, _ in BMOD], 12)
+MAC["BehXNeuVoneZeroBoth"] = f"{pc(min(v))}--{pc(max(v))}\\%"
+# learning curve: medians over models at each number of extra objects
+for d in DOMS:
+    pts = json.loads((RES / f"behavior_posthoc_curve_{d}.json").read_text())["curve"]["points"]
+    sizes = sorted({x["n_extra"] for x in pts})
+    for fam, tag in (("name_mean", "Name"), ("neutral_mean", "Neu")):
+        meds = []
+        for ne in sizes:
+            v = [x["X_self"] for x in pts if x["fam"] == fam and x["n_extra"] == ne]
+            assert len(v) == 6, (d, fam, ne, len(v))
+            meds.append(float(np.median(v)))
+        MAC[f"BehCurve{tag}{d}"] = ", ".join(pc(x) for x in meds[:-1]) + f" and {pc(meds[-1])}\\%"
+        assert all(b > a for a, b in zip(meds, meds[1:])), (d, fam)
+    MAC[f"BehCurveSizes{d}"] = ", ".join(f"{x:,}" for x in sizes[:-1]) + f" and {sizes[-1]:,}"
+# single curves (two domains, two representations, six models): how many fail to rise at some step, and the largest drop
+dips = []
+for d in DOMS:
+    pts = json.loads((RES / f"behavior_posthoc_curve_{d}.json").read_text())["curve"]["points"]
+    sizes = sorted({x["n_extra"] for x in pts})
+    for m, _ in BMOD:
+        for fam in ("name_mean", "neutral_mean"):
+            xs = [
+                next(x["X_self"] for x in pts if x["model"] == m and x["fam"] == fam and x["n_extra"] == ne)
+                for ne in sizes
+            ]
+            dips.append(max([a - b for a, b in zip(xs, xs[1:])] + [0.0]))
+assert len(dips) == 24
+MAC["BehCurveDips"] = str(sum(x > 0 for x in dips))
+MAC["BehCurveDipMax"] = f"{max(dips):.2f}"
+# structural agreement of the answers to phrasing 1 against R2 (conditional null)
+for d in DOMS:
+    sm = json.loads((RES / f"behavior_posthoc_sa_{d}.json").read_text())["sa"]["summary"]
+    assert sm["prompts"] == ["v1"] and all(sm[m]["n"] == 6 for m, _ in BMOD), d
+    v = arr([sm[m]["S_BM_median"] for m, _ in BMOD], 6)
+    MAC[f"BehSbm{d}"] = f"{min(v):.3f}--{max(v):.3f}"
+    MAC[f"BehSbmAbove{d}"] = (
+        f"{sum(sm[m]['above_raters'][0] for m, _ in BMOD)} of {sum(sm[m]['above_raters'][1] for m, _ in BMOD)}"
+    )
+    assert not any(x["over_cap"] for x in sm["cap_raised"]), d
+    MAC[f"BehSbmCap{d}"] = str(
+        len(sm["cap_raised"])
+    )  # null draws recomputed with the raised limit of six million concepts
+# examples (Table 2; Animals, assignment 0): the two concepts of R1 that R2 reproduces best, and the differences all six models share
+EX = json.loads((RES / "behavior_posthoc_examples_Animals.json").read_text())["examples"]
+
+
+def concept_label(h, n_show=4):
+    at = h["intent"]
+    if len(at) <= 5:
+        return f"{h['extent_size']} animals: \\emph{{" + ", ".join(at) + "}"
+    shown = [
+        a
+        for a in (
+            "is a fish",
+            "is a bird",
+            "mammal",
+            "is an insect",
+            "has gills",
+            "has fins",
+            "has feathers",
+            "lives in water",
+        )
+        if a in at
+    ][:n_show]
+    assert len(shown) == n_show, at
+    return f"{h['extent_size']} animals: \\emph{{" + ", ".join(shown) + f"}}, \\dots{{}} ({len(at)} attributes)"
+
+
+def shared_by_all(h, key):
+    c = {}
+    for x in h["models"].values():
+        for y in x[key]:
+            c[y] = c.get(y, 0) + 1
+    return [y for y in c if c[y] == len(h["models"])]
+
+
+rows = []
+for h in EX["human"][:2]:
+    jm = [x["J"] for x in h["models"].values()]
+    assert len(jm) == 6
+    parts = []
+    for key, verb, em in (
+        ("objects_added", "adds", False),
+        ("objects_missing", "lacks", False),
+        ("attrs_added", "adds", True),
+        ("attrs_missing", "drops", True),
+    ):
+        v = shared_by_all(h, key)[:5]
+        if v:
+            parts.append(f"{verb} " + (r"\emph{" + ", ".join(v) + "}" if em else ", ".join(v)))
+    rows.append(f"{concept_label(h)} & {d2(h['J'])} & {d2(min(jm))}--{d2(max(jm))} & " + "; ".join(parts) + r"\\")
+TT["TabExamples"] = rows
+st = [(min(v["rows"][0]["J_phrasings"]), v["rows"][0]["J"]) for v in EX["model"].values()]
+assert len(st) == 6
+MAC["BehStableSelf"] = f"{d2(min(s for s, _ in st))}--{d2(max(s for s, _ in st))}"
+MAC["BehStableRone"] = f"{d2(min(r for _, r in st))}--{d2(max(r for _, r in st))}"
 
 # two larger models over an API (0-10 ratings, global density matching, seed 0)
 AP = json.loads((RES / "behavior_apirate_compare_Animals.json").read_text())["models"]

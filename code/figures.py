@@ -1,9 +1,9 @@
-"""The three figures of the paper: paper/figures/{dose,boundary,behavior}.{pdf,png}.
+"""The data figures of the paper (Figs. 2-4) and of Online Appendix P: paper/figures/{dose,boundary,behavior,scale}.{pdf,png}.
 
 Drawn at the size they are printed (LNCS text width, 4.8 inches) with LaTeX text. Colours: raters orange, probes and
 models blue, noise grey. Reads only data/results.
 
-    python figures.py [dose] [boundary] [behavior]
+    python figures.py [dose] [boundary] [behavior] [scale]
 """
 
 import json
@@ -22,7 +22,7 @@ RES = ROOT / "data" / "results"
 OUT = ROOT / "paper" / "figures"
 DOMS = ("Animals", "Artifacts")
 WIDTH = 4.8
-MODEL, RATER = "#257de0", "#e76624"
+MODEL, RATER, ALT = "#257de0", "#e76624", "#00a888"
 NOISE, INK, MUTED, GRID, SHADE = "#8c8c8c", "#222222", "#666666", "#e6e6e6", "#f3f3f3"
 RAMP = ("#0f4a96", "#257de0", "#84b9f3")
 MATH_SIZES = "".join(rf"\DeclareMathSizes{{{z}}}{{{z}}}{{6}}{{6}}" for z in ("6", "6.5", "7", "8", "8.5", "9"))
@@ -84,7 +84,7 @@ def load(name):
 
 
 def dose():
-    """Figure 1: expected identical concepts under independent noise (Proposition 1) against the cell error rate.
+    """Figure 2: expected identical concepts under independent noise (Proposition 1) against the cell error rate.
 
     One line per R1; open circles are simulations, diamonds the real second rater group (0 drawn at the bottom row),
     the dashed line the median critical error rate e_c, the blue bar the range of the probes' error rates.
@@ -157,7 +157,7 @@ def dose():
 
 
 def boundary():
-    """Figure 2: the BM ratio of raters to object x attribute noise against the closed-form headroom H and against Delta.
+    """Figure 3: the BM ratio of raters to object x attribute noise against the closed-form headroom H and against Delta.
 
     Each point is a context: whole domains, 50 or 25 sampled objects, and category matrices. The Spearman correlation is
     computed on the 96 registered contexts (the subsamples and the four new category matrices).
@@ -212,14 +212,17 @@ def boundary():
 
 
 def behavior():
-    """Figure 3: (a) BM of the model with itself across phrasings and with R2; (b) the self-readout X_self.
+    """Figure 4: (a) BM of the model with itself across phrasings and with R2; (b) the self-readout pi_self against the
+    number of extra training objects.
 
-    Bars are the median over the six models, whiskers their range. In (a) the orange line is raters against raters and
-    the dashed grey line the probes trained on R1 against R2. In (b) light bars use only the objects of the norms for
-    training, dark bars add the extra objects.
+    (a) Bars are the median over the six models, whiskers their range; the orange line is raters against raters and the
+    dashed grey line the probes trained on R1 against R2. (b) Probes trained on phrasing 1 and evaluated on phrasings 2-4;
+    lines are the median over the six models, bands their range (name blue, neutral sentence teal), on a square-root
+    axis; the dashed grey line is the question with the objects of the norms alone. The points at 0 and at all extra
+    objects are the registered probes, those at 100, 300 and 600 the post hoc learning curve.
     """
     err = dict(fmt="none", ecolor="#3a3a3a", elinewidth=0.6, capsize=1.5, capthick=0.6, zorder=3)
-    light, dark = RAMP[2], RAMP[0]
+    fams = (("name_mean", "name", MODEL), ("neutral_mean", "neutral", ALT))
 
     def bar(ax, x, v, color, w):
         m = np.median(v)
@@ -229,10 +232,31 @@ def behavior():
     def hline(ax, x0, x1, y, **kw):
         ax.plot([x0, x1], [y, y], solid_capstyle="butt", dash_capstyle="butt", zorder=4, **kw)
 
-    fig, (a, b) = plt.subplots(1, 2, figsize=(WIDTH, 1.75), gridspec_kw=dict(width_ratios=(1.12, 1.9)))
-    fig.get_layout_engine().set(wspace=0.06)
-    ta, la, tb, lb = [], [], [], []
-    for i, dom in enumerate(DOMS):
+    def curve(dom):
+        pts = load(f"behavior_posthoc_curve_{dom}")["curve"]["points"]
+        sizes = sorted({p["n_extra"] for p in pts})
+        out = {}
+        for fam, _, _ in fams:
+            Y = np.array(
+                [
+                    [
+                        next(p["X_self"] for p in pts if p["fam"] == fam and p["n_extra"] == n and p["model"] == m)
+                        for n in sizes
+                    ]
+                    for m in sorted({p["model"] for p in pts})
+                ]
+            )
+            assert Y.shape == (6, len(sizes)), (dom, fam, Y.shape)
+            out[fam] = Y
+        pr = load(f"behavior_posthoc_paired_{dom}")["paired"]["per_model"]
+        task = np.array([pr[m]["task_last"]["v1_0"] for m in pr])
+        assert len(task) == 6
+        return np.array(sizes), out, task
+
+    fig, (a, b1, b2) = plt.subplots(1, 3, figsize=(WIDTH, 1.85), gridspec_kw=dict(width_ratios=(1.12, 1, 1)))
+    fig.get_layout_engine().set(wspace=0.04)
+    ta, la = [], []
+    for i, (dom, b) in enumerate(zip(DOMS, (b1, b2))):
         J = load(f"behavior_gpu_judge_{dom}")
         pm, human = J["registered"]["per_model"], J["human_M1_median"]
         assert len(pm) == 6, sorted(pm)
@@ -262,38 +286,88 @@ def behavior():
         if i == 0:
             a.text(x + d + 0.75, human, "raters", color=RATER, fontsize=6.5, va="center")
             a.text(x + d + 0.75, probe, "probes", color=MUTED, fontsize=6.5, va="center")
-        x = 3.7 * i
-        for j, (k0, k1) in enumerate((("name0", "nameA"), ("neu0", "neuA"))):
-            bar(b, x + 1.15 * j - 0.2, 100 * col(k0), light, 0.38)
-            bar(b, x + 1.15 * j + 0.2, 100 * col(k1), dark, 0.38)
-        bar(b, x + 2.4, 100 * col("task_last0"), light, 0.38)
-        tb += [x, x + 1.15, x + 2.4]
-        lb += ["name", "neutral", "question"]
-        b.text(x + 1.15, -0.17, dom, transform=b.get_xaxis_transform(), ha="center", va="top")
+        sizes, Y, task = curve(dom)
+        xs = np.sqrt(sizes)
+        b.axhline(100 * np.median(task), color=NOISE, lw=0.8, ls=(0, (2.2, 1.4)), zorder=1)
+        for fam, lab, c in fams:
+            v = 100 * Y[fam]
+            b.fill_between(xs, v.min(0), v.max(0), color=c, alpha=0.16, lw=0, zorder=2)
+            b.plot(xs, np.median(v, 0), color=c, lw=1.1, marker="o", ms=2.4, zorder=3, label=lab)
+        b.set_xticks(np.sqrt([0, 100, 300, 600, 1000]), ["0", "100", "300", "600", "1000"])
+        b.set_xlim(-1, np.sqrt(sizes.max()) + 1)
+        b.set_ylim(20, 100)
+        b.set_yticks([25, 50, 75, 100])
+        b.text(
+            0.04, 0.97, dom, transform=b.transAxes, ha="left", va="top", fontsize=7.5
+        )  # domain name inside the panel; the top is the title of (b)
+        b.text(0.5, 100 * np.median(task) + 1.5, "question", color=MUTED, fontsize=6.5, va="bottom")
+        grid(b, "y")
+        if i == 1:
+            b.tick_params(labelleft=False)
     a.set_xticks(ta, la)
     a.set_xlim(-0.65, 5.65)
     a.set_ylim(0, 0.565)
     a.set_yticks([0, 0.1, 0.2, 0.3, 0.4, 0.5])
     a.spines["left"].set_bounds(0, 0.5)
     a.set_title(r"(a) agreement, $\mathrm{BM}$", loc="left")
-    b.set_xticks(tb, lb)
-    b.set_xlim(-0.55, 6.65)
-    b.set_ylim(0, 113)
-    b.set_yticks([0, 25, 50, 75, 100])
-    b.spines["left"].set_bounds(0, 100)
-    b.set_title(r"(b) self-readout, $X_{\mathrm{self}}$ (\%)", loc="left")
-    for ax in (a, b):
-        grid(ax, "y")
-        ax.tick_params(axis="x", length=0)
-    h = [
-        plt.Rectangle((0, 0), 1, 1, color=light, lw=0, label="objects of the norms"),
-        plt.Rectangle((0, 0), 1, 1, color=dark, lw=0, label="+ extra objects"),
-    ]
-    b.legend(handles=h, loc="upper left", ncol=2, handlelength=0.9, handleheight=0.9, columnspacing=0.9, fontsize=6.5)
+    grid(a, "y")
+    a.tick_params(axis="x", length=0)
+    b1.set_title(r"(b) self-readout, $\pi_{\mathrm{self}}$ (\%)", loc="left", x=-0.08)
+    b1.legend(loc="lower right", handlelength=1.2, fontsize=6.5)
+    fig.supxlabel("extra training objects", x=0.69, fontsize=7, y=0.01)
     save(fig, "behavior")
+
+
+# parameters in billions (model cards); Qwen3.6-27B at its nominal size
+PARAMS = {
+    "qwen2.5-3b": 3.09,
+    "qwen2.5-7b": 7.62,
+    "mistral-7b": 7.24,
+    "olmo-2-7b": 7.30,
+    "gemma-7b": 8.54,
+    "qwen3.6-27b": 27.0,
+}
+
+
+def scale():
+    """Online Appendix P: self-agreement, agreement of the answers with R2 and pi_self (neutral sentence with extra
+    objects) of the six models against their number of parameters. Filled: Animals; open: Artifacts; orange lines:
+    raters against raters (solid: Animals, dashed: Artifacts)."""
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.75))
+    panels = (
+        ("raters_median", r"(a) self-agreement, $\mathrm{BM}$"),
+        ("beh_vs_human", r"(b) answers vs.\ $R_2$, $\mathrm{BM}$"),
+        ("neuA", r"(c) $\pi_{\mathrm{self}}$, neutral$^+$ (\%)"),
+    )
+    mark = {"Animals": dict(marker="o", mfc=MODEL), "Artifacts": dict(marker="o", mfc="white")}
+    for dom in DOMS:
+        J = load(f"behavior_gpu_judge_{dom}")
+        pm, human = J["registered"]["per_model"], J["human_M1_median"]
+        assert set(pm) == set(PARAMS), sorted(pm)
+        ms = sorted(pm, key=PARAMS.get)
+        x = np.array([PARAMS[m] for m in ms])
+        for ax, (k, title) in zip(axes, panels):
+            y = np.array([pm[m][k] for m in ms]) * (100 if k == "neuA" else 1)
+            ax.plot(x, y, ls="none", ms=3.2, mec=MODEL, mew=0.8, zorder=3, label=dom, **mark[dom])
+            if k != "neuA":
+                ax.axhline(human, color=RATER, lw=0.8, ls="-" if dom == "Animals" else (0, (2.2, 1.4)), zorder=1)
+            ax.set_title(title, loc="left", fontsize=7.5)
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.set_xticks([3, 7, 27], ["3", "7", "27"])
+        ax.minorticks_off()
+        ax.set_xlim(2.5, 33)
+        grid(ax, "y")
+    axes[0].set_ylim(0.15, 0.55)
+    axes[1].set_ylim(0.1, 0.4)
+    axes[2].set_ylim(50, 100)
+    axes[0].text(2.7, 0.372, "raters", color=RATER, fontsize=6.5, va="bottom")
+    axes[2].legend(loc="lower right", handlelength=0.8, fontsize=6.5)
+    fig.supxlabel("parameters (billions, log scale)", fontsize=7)
+    save(fig, "scale")
 
 
 if __name__ == "__main__":
     setup()
-    for name in sys.argv[1:] or ["dose", "boundary", "behavior"]:
-        {"dose": dose, "boundary": boundary, "behavior": behavior}[name]()
+    for name in sys.argv[1:] or ["dose", "boundary", "behavior", "scale"]:
+        {"dose": dose, "boundary": boundary, "behavior": behavior, "scale": scale}[name]()

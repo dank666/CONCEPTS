@@ -1,5 +1,5 @@
 """The model's own lattice: agreement between phrasings, agreement with the raters, and how much of the model's
-answers a linear readout of its representations recovers (X_self), with and without the extra objects.
+answers a linear readout of its representations recovers (pi_self, X_self in the result files), with and without the extra objects.
 
     python model_lattice.py Animals|Artifacts [--part all|behavior|judge]
 """

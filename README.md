@@ -35,7 +35,7 @@ School of Artificial Intelligence and Computer Science, Shaanxi Normal Universit
 
     pip install -r requirements.txt
     python code/tables.py     # paper/paper_tables.tex: the tables and the numbers in the text, as LaTeX macros
-    python code/figures.py    # paper/figures/: Figures 1-3 (needs LaTeX)
+    python code/figures.py    # paper/figures/: Figures 2-4 and the figure of Appendix P (needs LaTeX; Figure 1 is a schematic)
 
 Both outputs are included and are those of the submitted paper. The code was run with Python 3.14.
 
@@ -55,7 +55,7 @@ The analyses start from the Leuven norms (see Data). Each script describes its c
 | `conditional_null.py`, `boundary.py` | the zero point of structural agreement; where best match separates raters from noise | M, N |
 | `contested.py`, `contested_controls.py` | graded agreement on the cells the raters disagree about | I |
 | `dutch.py` | original Dutch names against their English translations | O |
-| `extra_objects.py`, `gpu/`, `model_lattice.py`, `api_pilot.py` | the models' own answers, their lattices and how much of them a probe reads out | P |
+| `extra_objects.py`, `gpu/`, `model_lattice.py`, `model_lattice_posthoc.py`, `api_pilot.py`, `round2.py` | the models' own answers, their lattices and how much of them a probe reads out; the post hoc learning curve, paired comparison, structural agreement and examples; `round2.py` and `run_gpu.py --set round2` generate the answers for two further preregistered checks (attributes selected by one group of raters, 0-10 ratings) | P |
 
 `fca.py` enumerates concepts on bit masks; `probes.py` and `answers.py` hold the probes and the questions shared by several scripts; `guard.py` makes non-finite values and unconverged fits fail or be counted instead of passing silently.
 

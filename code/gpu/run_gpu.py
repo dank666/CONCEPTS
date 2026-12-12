@@ -1,8 +1,11 @@
 """Generate the raw model answers and representations on a GPU server.
 
-    python run_gpu.py check|download|trial|run|pack [--models all]
+    python run_gpu.py check|download|trial|run|pack [--models all] [--set round1|round2]
 
 Models are downloaded at pinned revisions and checked against the hashes in manifest.json.
+round1 (first rental): representations, yes/no answers to four phrasings, extra objects.
+round2 (second rental): yes/no answers on the attributes added when columns are selected by R1 alone,
+and 0-10 ratings read from the probabilities of the digit tokens (expected rating E, mass M, P over 0..10).
 """
 
 import argparse
@@ -19,13 +22,14 @@ import traceback
 
 import numpy as np
 
-os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 HERE = pathlib.Path(__file__).resolve().parent
 ITEMS = json.loads((HERE / "items.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))
 DOMS = ("Animals", "Artifacts")
 PROMPTS = ITEMS["prompts"]
+RATE = ITEMS.get("rate_prompts", {})
 ORDER = ["mistral-7b", "qwen2.5-7b", "olmo-2-7b", "gemma-7b", "qwen3.6-27b", "qwen2.5-3b"]
+ORDER2 = ["mistral-7b", "qwen2.5-7b", "olmo-2-7b", "gemma-7b", "qwen2.5-3b", "qwen3.6-27b"]
 
 
 class NonFinite(Exception):
@@ -271,35 +275,89 @@ def sync(device):
         torch.mps.synchronize()
 
 
-def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, limit=None):
-    """Logit difference yes - no for every cell; the prompt prefix is computed once and checked against full forward passes."""
+def digit_spec(tok, PRE, SUF, objs, attrs, cells):
+    """Tokens of the answers ' 0' to ' 10' after the prompt: the shared leading token, the ten digits, and whether 10 is split into 1, 0; checked on 64 cells."""
+
+    def ans(i, j):
+        base = tok(PRE + SUF.format(o=objs[i], f=attrs[j])).input_ids
+        out = []
+        for k in range(11):
+            full = tok(PRE + SUF.format(o=objs[i], f=attrs[j]) + f" {k}").input_ids
+            if full[: len(base)] != base:
+                raise RuntimeError(
+                    f"Adding the answer {k} changed the tokenization of the prompt: {objs[i]!r} / {attrs[j]!r}"
+                )
+            out.append(full[len(base) :])
+        return out
+
+    a = ans(*cells[0])
+    c = []
+    while all(len(x) > len(c) + 1 for x in a[:10]) and len({tuple(x[: len(c) + 1]) for x in a}) == 1:
+        c = a[0][: len(c) + 1]
+    first = [x[len(c)] for x in a]
+    if any(len(x) != len(c) + 1 for x in a[:10]) or len(set(first[:10])) != 10:
+        raise RuntimeError(f"0-9 are not single tokens each: {a}")
+    split10 = len(a[10]) == len(c) + 2
+    if split10 and a[10][len(c) :] != [first[1], first[0]]:
+        raise RuntimeError(f"10 is not tokenized as 1, 0: {a[10]}")
+    if not split10 and (len(a[10]) != len(c) + 1 or first[10] in first[:10]):
+        raise RuntimeError(f"Unrecognized tokenization of 10: {a[10]}")
+    for q in np.linspace(0, len(cells) - 1, 64).astype(int):
+        if ans(*cells[q]) != a:
+            raise RuntimeError(f"The tokenization of the answers changes with the cell: {cells[q]}")
+    return {"common": c, "digits": first[:10], "ten": None if split10 else first[10], "split10": split10}
+
+
+def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, limit=None, mode="yn"):
+    """Logit difference yes - no (or, for ratings, the expected 0-10 rating) for every cell; the prompt prefix is computed once and checked against full forward passes."""
     import torch
 
-    PRE, SUF, YES, NO = PROMPTS[prompt]
-    yes, no = tok.encode(YES, add_special_tokens=False), tok.encode(NO, add_special_tokens=False)
-    if len(yes) != 1 or len(no) != 1:
-        raise RuntimeError(f"answer words are not single tokens: {YES!r} -> {yes}, {NO!r} -> {no}")
-    yes, no = yes[0], no[0]
+    cells = [(i, j) for i in range(len(objs)) for j in range(len(attrs))]
+    if limit:
+        cells = cells[:limit]
+    if mode == "yn":
+        PRE, SUF, YES, NO = PROMPTS[prompt]
+        yes, no = tok.encode(YES, add_special_tokens=False), tok.encode(NO, add_special_tokens=False)
+        if len(yes) != 1 or len(no) != 1:
+            raise RuntimeError(f"answer words are not single tokens: {YES!r} -> {yes}, {NO!r} -> {no}")
+        yes, no = yes[0], no[0]
+        tail = []
+    else:
+        PRE, SUF = RATE[prompt]
+        spec = digit_spec(tok, PRE, SUF, objs, attrs, cells)
+        tail = spec["common"] + [spec["digits"][1]]
+        dig = torch.tensor(spec["digits"], device=device)
     pre_ids = tok(PRE).input_ids
     P0 = len(pre_ids)
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     W = lm.get_output_embeddings().weight
-    wd = W[yes].float() - W[no].float()
-    cells = [(i, j) for i in range(len(objs)) for j in range(len(attrs))]
-    if limit:
-        cells = cells[:limit]
+    if mode == "yn":
+        wd = W[yes].float() - W[no].float()
 
     def sfx(i, j):
         full = tok(PRE + SUF.format(o=objs[i], f=attrs[j])).input_ids
         if full[:P0] != pre_ids:
             raise RuntimeError(f"tokenisation of the prefix changed within the full prompt: {objs[i]!r} / {attrs[j]!r}")
-        return full[P0:]
+        return full[P0:] + tail
 
     def readout(h, last):
-        hl = h[torch.arange(h.shape[0], device=h.device), last].float()
-        s = hl @ wd
-        lp = torch.log_softmax((hl.to(W.dtype) @ W.T).float(), -1)
-        return s.cpu().numpy(), (lp[:, yes].exp() + lp[:, no].exp()).cpu().numpy()
+        ar = torch.arange(h.shape[0], device=h.device)
+        hl = h[ar, last].float()
+        if mode == "yn":
+            s = hl @ wd
+            lp = torch.log_softmax((hl.to(W.dtype) @ W.T).float(), -1)
+            return s.cpu().numpy(), (lp[:, yes].exp() + lp[:, no].exp()).cpu().numpy()
+        p1 = torch.softmax((h[ar, last - 1].to(W.dtype) @ W.T).float(), -1)
+        p2 = torch.softmax((hl.to(W.dtype) @ W.T).float(), -1)
+        P = p1[:, dig].clone()
+        one = P[:, 1].clone()
+        more = p2[:, dig].sum(1)
+        P[:, 1] = one * (1 - more)
+        ten = one * p2[:, dig[0]] if spec["split10"] else p1[:, spec["ten"]]
+        P = torch.cat([P, ten[:, None]], 1)
+        M = P.sum(1)
+        E = (P @ torch.arange(11, device=P.device, dtype=P.dtype)) / M
+        return E.cpu().numpy(), M.cpu().numpy(), P.cpu().numpy()
 
     def run_cached(pkv, seqs):
         B = len(seqs)
@@ -326,10 +384,10 @@ def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, 
 
     with torch.no_grad():
         test = [sfx(*c) for c in cells[:16]]
-        s_c, _ = run_cached(prefix_cache(len(test)), test)
-        s_f, _ = run_full(test)
+        s_c = run_cached(prefix_cache(len(test)), test)[0]
+        s_f = run_full(test)[0]
         diff = float(np.abs(s_c - s_f).max())
-        tol = 0.15 + 0.1 * float(np.abs(s_f).max())
+        tol = 0.15 + 0.1 * float(np.abs(s_f).max()) if mode == "yn" else 0.5
         path = "cache" if diff <= tol else "full"
         if path == "full":
             log(
@@ -354,6 +412,7 @@ def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, 
         pkv = prefix_cache(B) if path == "cache" else None
         S = np.full(len(cells), np.nan, np.float32)
         M = np.full(len(cells), np.nan, np.float32)
+        PP = np.full((len(cells), 11), np.nan, np.float32) if mode == "rate" else None
         t0 = time.time()
         last_print = t0
         for b in range(0, len(cells), B):
@@ -365,11 +424,13 @@ def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, 
             seqs = [sfx(*c) for c in cb]
             if path == "cache":
                 seqs_p = seqs + [seqs[0]] * (B - len(seqs))
-                s, m_ = run_cached(pkv, seqs_p)
+                r_ = run_cached(pkv, seqs_p)
             else:
-                s, m_ = run_full(seqs)
-            S[b : b + len(cb)] = s[: len(cb)]
-            M[b : b + len(cb)] = m_[: len(cb)]
+                r_ = run_full(seqs)
+            S[b : b + len(cb)] = r_[0][: len(cb)]
+            M[b : b + len(cb)] = r_[1][: len(cb)]
+            if PP is not None:
+                PP[b : b + len(cb)] = r_[2][: len(cb)]
             if time.time() - last_print > 60:
                 done = b + len(cb)
                 r = done / (time.time() - t0)
@@ -380,7 +441,7 @@ def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, 
                 last_print = time.time()
         sync(device)
         sec = time.time() - t0
-    bad = int((~np.isfinite(S)).sum() + (~np.isfinite(M)).sum())
+    bad = int((~np.isfinite(S)).sum() + (~np.isfinite(M)).sum() + (0 if PP is None else (~np.isfinite(PP)).sum()))
     if bad:
         raise NonFinite(f"[{tag}] {bad} values are not finite")
     n, m = (len(objs), len(attrs)) if not limit else (1, len(cells))
@@ -393,9 +454,13 @@ def score_cells(lm, tok, objs, attrs, prompt, device, cap, deadline, work, tag, 
         "seconds": sec,
         "cells": len(cells),
         "cells_per_s": len(cells) / sec,
-        "prompt": PROMPTS[prompt],
+        "prompt": PROMPTS[prompt] if mode == "yn" else RATE[prompt],
         "low_mass_cells": int((M < 0.5).sum()),
+        "mode": mode,
     }
+    if mode == "rate":
+        meta["digit_spec"] = spec
+        meta["P"] = PP.reshape(n, m, 11) if not limit else PP
     return S.reshape(n, m) if not limit else S, M.reshape(n, m) if not limit else M, meta
 
 
@@ -468,7 +533,11 @@ def reps(lm, tok, objs, layers, device, bs, work, tag):
     return out, time.time() - t0
 
 
-def tasks_for(nm, extras_prompts):
+def tasks_for(nm, extras_prompts, which="round1"):
+    if which == "round2":
+        return [("score", d, "leuven_r1", v) for v in ("v1", "v2", "v3", "v4") for d in DOMS] + [
+            ("rate", d, "leuven", r) for r in RATE for d in DOMS
+        ]
     t = [("reps", d, None, None) for d in DOMS]
     t += [("score", d, "leuven", v) for v in ("v1", "v2", "v3", "v4") for d in DOMS]
     t += [("score", d, "extra", v) for v in extras_prompts for d in DOMS]
@@ -478,7 +547,10 @@ def tasks_for(nm, extras_prompts):
 def out_path(work, nm, t, limited=False):
     kind, d, st, v = t
     base = work / ("limited" if limited else "out") / d
-    return base / (f"reps_{nm}.npz" if kind == "reps" else f"scores_{nm}_{st}_{v}.npz")
+    return (
+        base
+        / {"reps": f"reps_{nm}.npz", "score": f"scores_{nm}_{st}_{v}.npz", "rate": f"rates_{nm}_{st}_{v}.npz"}[kind]
+    )
 
 
 def do_task(work, nm, m, tok, lm, t, device, deadline, limit=None):
@@ -512,17 +584,42 @@ def do_task(work, nm, m, tok, lm, t, device, deadline, limit=None):
             meta=json.dumps({**common, "seconds": sec}),
         )
         return {"objects": len(objs), "seconds": sec}
-    objs = ITEMS[d][st]
-    attrs = ITEMS[d]["attrs"]
-    S, M, meta = score_cells(lm, tok, objs, attrs, v, device, m["batch_cap"], deadline, work, tag, limit)
-    save_npz(
-        out_path(work, nm, t, bool(limit)),
-        S=S,
-        M=M,
-        objects=np.array(objs),
-        attrs=np.array(attrs),
-        meta=json.dumps({**common, **meta}, ensure_ascii=False),
+    objs = ITEMS[d]["leuven" if st.startswith("leuven") else st]
+    attrs = ITEMS[d]["attrs_r1new" if st == "leuven_r1" else "attrs"]
+    S, M, meta = score_cells(
+        lm,
+        tok,
+        objs,
+        attrs,
+        v,
+        device,
+        m["batch_cap"],
+        deadline,
+        work,
+        tag,
+        limit,
+        mode="rate" if kind == "rate" else "yn",
     )
+    if kind == "rate":
+        P = meta.pop("P")
+        save_npz(
+            out_path(work, nm, t, bool(limit)),
+            E=S,
+            M=M,
+            P=P,
+            objects=np.array(objs),
+            attrs=np.array(attrs),
+            meta=json.dumps({**common, **meta}, ensure_ascii=False),
+        )
+    else:
+        save_npz(
+            out_path(work, nm, t, bool(limit)),
+            S=S,
+            M=M,
+            objects=np.array(objs),
+            attrs=np.array(attrs),
+            meta=json.dumps({**common, **meta}, ensure_ascii=False),
+        )
     return {k: meta[k] for k in ("cells", "seconds", "cells_per_s", "path", "batch", "selftest_maxdiff")}
 
 
@@ -625,18 +722,20 @@ def cmd_trial(a):
 def cmd_run(a):
     work = pathlib.Path(a.work)
     device = device_of(a.device)
-    names = ORDER if a.models == "all" else a.models.split(",")
+    names = (ORDER2 if a.set == "round2" else ORDER) if a.models == "all" else a.models.split(",")
     extras = [v for v in a.extras_prompts.split(",") if v]
     deadline = time.time() + 3600 * a.stop_after_hours if a.stop_after_hours else None
     log(
         work,
-        f"run: models {names}, phrasings for extra objects {extras}, device {device}, "
+        f"Run ({a.set}): models {names}, "
+        + (f"phrasings for extra objects {extras}, " if a.set == "round1" else "")
+        + f"device {device}, "
         + (f"no new task after {a.stop_after_hours} hours" if deadline else "no limit"),
     )
     status = {}
     for nm in names:
         try:
-            status[nm] = run_model(work, nm, tasks_for(nm, extras), device, deadline, a.model_dir)
+            status[nm] = run_model(work, nm, tasks_for(nm, extras, a.set), device, deadline, a.model_dir, a.limit)
         except Deadline as e:
             log(work, str(e))
             status[nm] = "deadline"
@@ -649,7 +748,12 @@ def cmd_run(a):
         if a.cleanup and status[nm] is True:
             shutil.rmtree(model_dir(work, nm), ignore_errors=True)
             log(work, f"{nm}: model files deleted (--cleanup)")
-    missing = [(nm, t) for nm in names for t in tasks_for(nm, extras) if not out_path(work, nm, t).exists()]
+    missing = [
+        (nm, t)
+        for nm in names
+        for t in tasks_for(nm, extras, a.set)
+        if not out_path(work, nm, t, bool(a.limit)).exists()
+    ]
     log(
         work,
         f"finished: status per model {status}; results of {len(missing)} tasks missing"
@@ -691,7 +795,15 @@ def main():
     ap.add_argument("--models", default="all", help="comma-separated, or all: " + ",".join(ORDER))
     ap.add_argument("--model", default="mistral-7b", help="model for the trial")
     ap.add_argument(
-        "--extras_prompts", default="v1", help="phrasings used for the extra objects, e.g. v1 or v1,v2,v3,v4"
+        "--extras_prompts",
+        default="v1",
+        help="phrasings used to score the extra objects, e.g. v1 or v1,v2,v3,v4 (only with --set round1)",
+    )
+    ap.add_argument(
+        "--set",
+        default="round2",
+        choices=["round1", "round2"],
+        help="which tasks run does: round2 is the second rental (2026-12-12), the column-selection test and the 0-10 ratings",
     )
     ap.add_argument(
         "--stop_after_hours",
